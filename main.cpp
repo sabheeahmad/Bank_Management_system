@@ -1,102 +1,50 @@
 #include <iostream>
-#include "Bank.cpp" // Includes the Bank class, which internally uses Account and Transaction
+#include <string>
+#include "Bank.cpp" 
 
-int main() {
-    Bank bank; // Create a Bank object
-    int choice;
-
+int main(){
+    Bank bank;
     while (true) {
-        // Menu options
-        std::cout << "\n====== BANK MANAGEMENT SYSTEM ======\n";
-        std::cout << "1. Create a New Account\n";
-        std::cout << "2. Deposit Money\n";
-        std::cout << "3. Withdraw Money\n";
-        std::cout << "4. View Account Details\n";
-        std::cout << "5. View All Accounts\n";
-        std::cout << "6. Remove an Account\n";
-        std::cout << "7. Exit\n";
-        std::cout << "Enter your choice: ";
-        std::cin >> choice;
+        std::cout << "\n====== BANK SYSTEM (SMELLY) ======\n"
+                     "1. Create\n2. Deposit\n3. Withdraw\n4. View\n5. View All\n6. Remove\n7. Exit\n"
+                     "Choice: ";
+        int choice; std::cin >> choice;
+        if (!std::cin) { std::cin.clear(); std::cin.ignore(1024,'\n'); continue; }
 
-        switch (choice) {
-            case 1: {
-                std::string name;
-                double initialDeposit;
-                std::cout << "Enter Account Holder Name: ";
-                std::cin.ignore(); // Clear the input buffer
-                std::getline(std::cin, name);
-                std::cout << "Enter Initial Deposit: ";
-                std::cin >> initialDeposit;
-
-                bank.addAccount(name, initialDeposit);
-                break;
-            }
-            case 2: {
-                int accountNumber;
-                double amount;
-                std::cout << "Enter Account Number: ";
-                std::cin >> accountNumber;
-                std::cout << "Enter Amount to Deposit: ";
-                std::cin >> amount;
-
-                Account* account = bank.findAccount(accountNumber);
-                if (account) {
-                    account->deposit(amount);
-                } else {
-                    std::cout << "Account not found!\n";
-                }
-                break;
-            }
-            case 3: {
-                int accountNumber;
-                double amount;
-                std::cout << "Enter Account Number: ";
-                std::cin >> accountNumber;
-                std::cout << "Enter Amount to Withdraw: ";
-                std::cin >> amount;
-
-                Account* account = bank.findAccount(accountNumber);
-                if (account) {
-                    account->withdraw(amount);
-                } else {
-                    std::cout << "Account not found!\n";
-                }
-                break;
-            }
-            case 4: {
-                int accountNumber;
-                std::cout << "Enter Account Number: ";
-                std::cin >> accountNumber;
-
-                Account* account = bank.findAccount(accountNumber);
-                if (account) {
-                    account->displayAccountDetails();
-                } else {
-                    std::cout << "Account not found!\n";
-                }
-                break;
-            }
-            case 5: {
-                bank.displayAllAccounts();
-                break;
-            }
-            case 6: {
-                int accountNumber;
-                std::cout << "Enter Account Number to Remove: ";
-                std::cin >> accountNumber;
-
-                bank.removeAccount(accountNumber);
-                break;
-            }
-            case 7: {
-                std::cout << "Exiting the system. Goodbye!\n";
-                return 0;
-            }
-            default: {
-                std::cout << "Invalid choice. Please try again.\n";
-            }
+        if (choice == 1) { 
+            std::string f,l,e,t; double init; int y,m,d;
+            std::cout << "First: "; std::cin >> f;
+            std::cout << "Last: ";  std::cin >> l;
+            std::cout << "Email: "; std::cin >> e;
+            std::cout << "Type (Savings/Checking): "; std::cin >> t;
+            std::cout << "Initial: "; std::cin >> init;
+            std::cout << "Y M D: "; std::cin >> y >> m >> d;
+            int no = bank.createAccount(f,l,e,t,init,y,m,d);
+            std::cout << "Created #" << no << "\n";
+        } else if (choice == 2) {
+            int no,y,m,d; double amt;
+            std::cout << "Acc#: "; std::cin >> no;
+            std::cout << "Amt: "; std::cin >> amt;
+            std::cout << "Y M D: "; std::cin >> y >> m >> d;
+            bank.deposit(no, amt, y,m,d);
+        } else if (choice == 3) {
+            int no,y,m,d; double amt;
+            std::cout << "Acc#: "; std::cin >> no;
+            std::cout << "Amt: "; std::cin >> amt;
+            std::cout << "Y M D: "; std::cin >> y >> m >> d;
+            bank.withdraw(no, amt, y,m,d);
+        } else if (choice == 4) {
+            int no; std::cout << "Acc#: "; std::cin >> no;
+            bank.printOne(no);
+        } else if (choice == 5) {
+            bank.printAll();
+        } else if (choice == 6) {
+            int no; std::cout << "Acc#: "; std::cin >> no;
+            bank.removeAccount(no);
+        } else if (choice == 7) {
+            std::cout << "Bye\n"; break;
+        } else {
+            std::cout << "Invalid\n";
         }
     }
-
-    return 0;
 }

@@ -1,67 +1,89 @@
 #include <iostream>
 #include <vector>
 #include <string>
-#include "Account.cpp" // Including the Account class
-#include "AccountNotifier.cpp"
+#include "AbstractHook.h"
+#include "Transaction.cpp"  
+#include "Account.cpp"      
+#include "Notifier.cpp"     
+#include "Fees.cpp"         
 
-class Bank {
-private:
-    std::vector<Account> accounts; // List of accounts in the bank
-    int accountCounter = 1000; // To generate unique account numbers
-
+class Bank : public AbstractHook {
 public:
-    // Add a new account to the bank
-    void addAccount(const std::string& holderName, double initialDeposit) {
-        int newAccountNumber = ++accountCounter;
-        Account newAccount(newAccountNumber, holderName, initialDeposit);
-        accounts.push_back(newAccount);
-        std::cout << "Account created successfully! Account Number: " << newAccountNumber << "\n";
+    std::vector<Account*> accounts;
+    int counter; 
+
+    Bank(): counter(1000) {}
+
+    int createAccount(const std::string& first, const std::string& last, const std::string& email,
+                      const std::string& type, double initialDeposit,
+                      int y,int m,int d) 
+    {
+        beforeAction(); 
+        int newNo = ++counter;
+        auto* a = new Account(newNo, first, last, email, type, initialDeposit, y,m,d);
+        a->book = new TransactionBook(); 
+        accounts.push_back(a);
+
+        Notifier n; n.notifyCreated(newNo); 
+
+        afterAction();
+        return newNo;
     }
 
-    // Find an account by account number
-    Account* findAccount(int accountNumber) {
-        for (auto& account : accounts) {
-            if (account.getAccountNumber() == accountNumber) {
-                return &account; // Return a pointer to the account
+    bool deposit(int number, double amt, int y,int m,int d) {
+        Account* a = find(number);
+        if (!a) return false;
+        if (a->accountType == "Savings") { 
+            SavingsFeeCalculator sfc;
+            double fee = sfc.feeFor(amt);   
+            a->deposit(amt - fee, y,m,d);
+        } else if (a->accountType == "Checking") {
+            CheckingFeeCalculator cfc;
+            double fee = cfc.feeFor(amt);
+            a->deposit(amt - fee, y,m,d);
+        } else {
+            a->deposit(amt, y,m,d);
+        }
+        return true;
+    }
+
+    bool withdraw(int number, double amt, int y,int m,int d) {
+        Account* a = find(number);
+        if (!a) return false;
+        a->withdraw(amt, y,m,d);
+        return true;
+    }
+
+    void printAll() const {
+        for (auto* a : accounts) a->printSummary(); 
+    }
+
+    void printOne(int number) const {
+        Account* a = const_cast<Bank*>(this)->find(number);
+        if (!a) { std::cout << "Not found\n"; return; }
+        a->printSummary();
+        if (a->book) a->book->printAll(); 
+    }
+
+    bool removeAccount(int number) {
+        for (size_t i=0;i<accounts.size();++i) {
+            if (accounts[i]->number == number) {
+                Notifier n; n.notifyRemoved(number);
+                delete accounts[i]->book;
+                delete accounts[i];
+                accounts.erase(accounts.begin()+i);
+                return true;
             }
-        }
-        return nullptr;
-    }
-
-    // Display details of all accounts
-    void displayAllAccounts() {
-        if (accounts.empty()) {
-            std::cout << "No accounts found in the bank.\n";
-            return;
-        }
-
-        std::cout << "====== All Bank Accounts ======\n";
-        for (const auto& account : accounts) {
-            account.displayAccountDetails();
-        }
-    }
-
-    // Remove an account by account number
-    void removeAccount(int accountNumber) {
-        for (auto it = accounts.begin(); it != accounts.end(); ++it) {
-            if (it->getAccountNumber() == accountNumber) {
-                accounts.erase(it);
-                // Use AccountNotifier to notify about account creation
-                // Example of **Inline Class**
-                AccountNotifier notifier;
-                notifier.notifyAccountDeletion(accountNumber);
-                return;
-            }
-        }
-        std::cout << "Account not found!\n";
-    }
-
-    // Example of **Introduce Explaining Variable**
-    bool isBankOperational() {
-        // Complex condition without explaining variables
-        if (accounts.size() > 0 && accountCounter > 1000 && accounts[0].getBalance() > 0) {
-            return true;
         }
         return false;
     }
+
+    Account* find(int number) const {
+        for (auto* a : accounts) if (a->number == number) return a;
+        return nullptr;
+    }
 };
+
+void Account::ensureBook(){
+    if (!book) book = new TransactionBook();
+}

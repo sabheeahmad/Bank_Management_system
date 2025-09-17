@@ -1,35 +1,61 @@
 #include <iostream>
 #include <string>
+#include <vector>
 
 class Transaction {
-private:
-    std::string transactionType; // Type of transaction (e.g., "Deposit", "Withdrawal")
-    double amount;               // Amount involved in the transaction
-    std::string date;            // Date of the transaction
-
 public:
-    // Constructor
-    Transaction(const std::string& type, double amt, const std::string& transactionDate)
-        : transactionType(type), amount(amt), date(transactionDate) {}
+    std::string type; 
+    double amount;
+    std::string date; 
+    Transaction(const std::string& t, double a, const std::string& d)
+        : type(t), amount(a), date(d) {}
+};
 
-    // Example of **Remove Assignments to Parameters**
-    void setTransactionDetails(std::string type, double amt, std::string transactionDate) {
-        // Modifying method parameters directly (bad smell)
-        type = "Modified " + type;
-        transactionType = type;
-        amount = amt;
-        date = transactionDate;
+class TransactionBook {
+public:
+    std::vector<Transaction> txs;
+
+    
+    void addDeposit(double amt, int y,int m,int d){
+        txs.emplace_back("Deposit", amt, toDate(y,m,d));
+    }
+    void addWithdrawal(double amt, int y,int m,int d){
+        txs.emplace_back("Withdrawal", amt, toDate(y,m,d));
     }
 
-    // Example of **Inline Temp Bad Smell**
-    bool isHighValueTransaction() const {
-        double highValueThreshold = 1000; // Temporary variable, only used once
-        return amount > highValueThreshold;
+    
+    void printAll() const {
+        for (auto& t : txs) {
+            if (t.type == "Deposit") {
+                std::cout << "[" << t.date << "] Deposit: " << t.amount;
+                if (t.amount > 1000) std::cout << " (HIGH VALUE)"; 
+                std::cout << "\n";
+            } else if (t.type == "Withdrawal") {
+                std::cout << "[" << t.date << "] Withdrawal: " << t.amount;
+                if (t.amount > 1000) std::cout << " (HIGH VALUE)";
+                std::cout << "\n";
+            } else {
+                std::cout << "[" << t.date << "] Unknown: " << t.amount << "\n";
+            }
+        }
     }
 
-    // Display transaction details
-    void displayTransaction() const {
-        std::cout << "  [" << date << "] " << transactionType
-                  << ": " << amount << "\n";
+    
+    void applyTo(double& balance) const {
+        for (auto& t : txs) {
+            if (t.type == "Deposit") {
+                balance += t.amount;
+            } else if (t.type == "Withdrawal") {
+                balance -= t.amount;
+            }
+        }
+    }
+
+private:
+    
+    static std::string toDate(int y,int m,int d){
+        char buf[32];
+        snprintf(buf, sizeof(buf), "%04d-%02d-%02d", y,m,d);
+        return std::string(buf);
     }
 };

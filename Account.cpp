@@ -1,90 +1,53 @@
 #include <iostream>
-#include <vector>
 #include <string>
-#include "Transaction.cpp" // Including the Transaction class
+#include <vector>
+
+class TransactionBook; 
 
 class Account {
-private:
-    int accountNumber;                  // Unique account number
-    std::string holderName;             // Account holder's name
-    double balance;                     // Current balance
-    std::vector<Transaction> transactions; // List of transactions
-
 public:
-    // Constructor
-    Account(int accNumber, const std::string& name, double initialDeposit)
-        : accountNumber(accNumber), holderName(name), balance(initialDeposit) {
-        transactions.emplace_back("Deposit", initialDeposit, "01-19-2025");
+    int number;
+    std::string holderFirst, holderLast, holderEmail; 
+    std::string accountType; 
+    double balance;
+    double tempDiscount;     
+
+    TransactionBook* book;   
+
+    Account(int num,
+            const std::string& first, const std::string& last, const std::string& email,
+            const std::string& type, double initialDeposit,
+            int y,int m,int d) 
+        : number(num), holderFirst(first), holderLast(last), holderEmail(email),
+          accountType(type), balance(0.0), tempDiscount(0.0), book(nullptr)
+    {
+        deposit(initialDeposit, y,m,d); 
     }
 
-    // Getters
-    int getAccountNumber() const {
-        return accountNumber;
-    }
-
-    std::string getHolderName() const {
-        return holderName;
-    }
-
-    double getBalance() const {
-        return balance;
-    }
-
-    // Inline Method Bad Smell
-    bool isOverdraft() const {
-        return balance < 0; // Encapsulation of a trivial condition
-    }
-
-    int getOverdraftStatus() const {
-        return isOverdraft() ? -1 : 1; // Using the unnecessary method
-    }
-
-    // Split Temporary Variable Bad Smell
-    // Explanation: A temporary variable (`temp`) is reused for multiple purposes, reducing readability.
-    void displayBalanceAndTransactionCount() {
-        double temp = balance; // Temporary variable used for balance
-        std::cout << "Balance: " << temp << "\n";
-
-        temp = transactions.size(); // Same temporary variable reused for transaction count
-        std::cout << "Transaction Count: " << temp << "\n";
-    }
-
-    // Deposit money into the account
-    void deposit(double amount) {
-        if (amount <= 0) {
-            std::cout << "Deposit amount must be greater than zero.\n";
-            return;
-        }
+    void deposit(double amount, int y,int m,int d) { 
+        if (amount <= 0) return;
+        ensureBook();
+        tempDiscount = 0.0; 
+        book->addDeposit(amount, y,m,d);
         balance += amount;
-        transactions.emplace_back("Deposit", amount, "01-19-2025");
-        std::cout << "Deposit successful! New balance: " << balance << "\n";
+        tempDiscount = 0.0; 
     }
 
-    // Withdraw money from the account
-    void withdraw(double amount) {
-        if (amount <= 0) {
-            std::cout << "Withdrawal amount must be greater than zero.\n";
-            return;
-        }
-        if (amount > balance) {
-            std::cout << "Insufficient balance! Current balance: " << balance << "\n";
-            return;
-        }
+    void withdraw(double amount, int y,int m,int d) {
+        if (amount <= 0 || amount > balance) return;
+        ensureBook();
+        book->addWithdrawal(amount, y,m,d);
         balance -= amount;
-        transactions.emplace_back("Withdrawal", amount, "01-19-2025");
-        std::cout << "Withdrawal successful! New balance: " << balance << "\n";
     }
 
-    // Display account details
-    void displayAccountDetails() const {
-        std::cout << "Account Number: " << accountNumber << "\n"
-                  << "Holder Name: " << holderName << "\n"
-                  << "Balance: " << balance << "\n"
-                  << "Transaction History:\n";
-
-        for (const auto& transaction : transactions) {
-            transaction.displayTransaction();
-        }
-        std::cout << "=============================\n";
+    void printSummary() const {
+        std::cout << "Account #" << number << " | Holder: "
+                  << holderFirst << " " << holderLast
+                  << " | Email: " << holderEmail
+                  << " | Type: " << accountType
+                  << " | Balance: " << balance << "\n";
     }
+
+private:
+    void ensureBook();
 };
